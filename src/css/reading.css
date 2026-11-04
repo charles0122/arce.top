@@ -194,3 +194,57 @@ html.reading-site[data-theme='dark'] {
 .reading-site .project-page input[type='checkbox'] + label { border: 1px solid var(--reading-border); box-shadow: none; opacity: 1; color: var(--reading-muted); }
 .reading-site .project-page input[type='checkbox']:checked + label { border-color: var(--reading-accent); background: color-mix(in srgb, var(--reading-accent) 12%, transparent); color: var(--reading-heading); }
 .reading-site .project-page .button--outline { background: transparent; color: var(--reading-accent); }
+
+/* -------------------------------------------------------------------------
+   Immersive reading (blog post pages only)
+   Toggled via html.immersive-reading from useImmersiveReading.
+   display:none removes chrome from a11y tree (no focus trap / no exit button).
+   Do NOT change font-size / line-height here (zen, not reader-mode).
+   ------------------------------------------------------------------------- */
+
+html.immersive-reading.blog-post-page .navbar,
+html.immersive-reading.blog-post-page .theme-layout-navbar,
+html.immersive-reading.blog-post-page .navbar__toggle,
+html.immersive-reading.blog-post-page .navbar-sidebar,
+html.immersive-reading.blog-post-page .footer,
+html.immersive-reading.blog-post-page .theme-layout-footer,
+html.immersive-reading.blog-post-page .theme-back-to-top-button,
+html.immersive-reading.blog-post-page #giscus-host,
+html.immersive-reading.blog-post-page main .pagination-nav,
+html.immersive-reading.blog-post-page article footer,
+html.immersive-reading.blog-post-page .theme-blog-footer-tags-row,
+html.immersive-reading.blog-post-page .theme-blog-footer-edit-meta-row,
+html.immersive-reading.blog-post-page article header > .margin-top--md.margin-bottom--sm,
+html.immersive-reading.blog-post-page .blog-wrapper > .container > .row > aside,
+html.immersive-reading.blog-post-page .blog-wrapper > .container > .row > .col.col--2 {
+  display: none !important;
+}
+
+/* Collapse custom.css 3-column blog grid → single centered column (~760px) */
+html.immersive-reading.blog-post-page .blog-wrapper > .container {
+  width: auto;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+html.immersive-reading.blog-post-page .blog-wrapper > .container > .row:not([class~='blog-tags__page']) {
+  display: block;
+  grid-template-areas: none;
+  grid-template-columns: none;
+  grid-template-rows: none;
+}
+
+html.immersive-reading.blog-post-page .blog-wrapper > .container > .row > main.col,
+html.immersive-reading.blog-post-page .blog-wrapper > .container > .row > .col {
+  max-width: 760px;
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+
+@media (max-width: 996px) {
+  html.immersive-reading.blog-post-page .navbar__toggle,
+  html.immersive-reading.blog-post-page .navbar-sidebar {
+    display: none !important;
+  }
+}
