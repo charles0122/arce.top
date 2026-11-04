@@ -16,6 +16,7 @@ import type {Props} from '@theme/BlogPostPage';
 import type {BlogSidebar} from '@docusaurus/plugin-content-blog';
 import GiscusComment from '@site/src/components/GiscusComment';
 import BackToTopButton from '@theme/BackToTopButton';
+import {useImmersiveReading} from '@site/src/hooks/useImmersiveReading';
 
 function BlogPostPageContent({
   sidebar,
@@ -24,6 +25,7 @@ function BlogPostPageContent({
   sidebar: BlogSidebar;
   children: ReactNode;
 }): ReactNode {
+  useImmersiveReading();
   const {metadata, toc} = useBlogPost();
   const {nextItem, prevItem, frontMatter} = metadata;
   const {
