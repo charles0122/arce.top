@@ -1,7 +1,7 @@
 // Run: node --experimental-strip-types --test tests/television.test.mjs
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {screenToScene, hitTile, boardTiles, BOARD_LAYOUT, WORLD_W, WORLD_H, entrance, fullscreenHeroView, interpolateView, anchoredCamera, wheelInput, clampZoom, CARD_W, directionalTile, draggedFocusView} from '../src/components/Television/math.ts';
+import {screenToScene, hitTile, boardTiles, BOARD_LAYOUT, WORLD_W, WORLD_H, entrance, fullscreenHeroView, projectFocusView, interpolateView, anchoredCamera, wheelInput, clampZoom, CARD_W, directionalTile, draggedFocusView} from '../src/components/Television/math.ts';
 
 test('curved screen hit testing keeps the center and mirrored edges aligned', () => {
   for (const [w,h] of [[1280,720],[390,844],[1024,768]]) {
@@ -114,4 +114,19 @@ test('focused drag pulls back progressively and follows the hand without reversi
   }
   assert.ok(draggedFocusView(view,50,0,1280,720,scale).zoom>draggedFocusView(view,200,0,1280,720,scale).zoom);
   assert.ok(Math.abs(draggedFocusView(view,10000,0,1280,720,scale).zoom-view.zoom*.78)<1e-8);
+});
+
+test('project focus view shifts left on desktop and up on mobile to clear the detail panel', () => {
+  const tile = {x: 680, y: -45, w: 280, h: 280};
+  const desktopScale = Math.min(1280 / 1350, 720 / 760);
+  const desktop = projectFocusView(tile, 1280, 720, desktopScale);
+  const desktopScreenX = 1280 / 2 + (tile.x - desktop.x) * desktopScale * desktop.zoom;
+  assert.ok(desktopScreenX < 1280 / 2, 'desktop card should shift left of center');
+  assert.ok(desktopScreenX + (tile.w / 2) * desktopScale * desktop.zoom < 1280 - 384 - 40, 'desktop card should not overlap right panel');
+
+  const mobileScale = 390 / 800;
+  const mobile = projectFocusView(tile, 390, 844, mobileScale);
+  const mobileScreenY = 844 / 2 + (tile.y - mobile.y) * mobileScale * mobile.zoom;
+  assert.ok(mobileScreenY < 844 / 2, 'mobile card should shift above center');
+  assert.ok(mobileScreenY + (tile.h / 2) * mobileScale * mobile.zoom < 844 * 0.56, 'mobile card should clear bottom sheet');
 });

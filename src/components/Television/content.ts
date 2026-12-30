@@ -18,4 +18,9 @@ const copy: Record<string, {title: string; description: string; category: string
   '3D ARPG 使用高质量资产构建游戏': {title: 'Little Adventurer', description: 'An action RPG study built with production-quality assets.', category: 'Study · Action RPG'},
 };
 
-export const projects = siteProjects.map(project => ({...project, ...copy[project.title]}));
+export const projects = siteProjects.map(project => ({
+  ...project,
+  ...copy[project.title],
+  zhTitle: project.title,
+  zhDescription: project.description,
+}));

@@ -1,5 +1,5 @@
 import {projects} from './content';
-import {CARD_W, CARD_H, BOARD_LAYOUT, WORLD_W, WORLD_H, type BoardTile, directionalTile, draggedFocusView, type CameraView, interpolateView, fullscreenHeroView, boardTiles, entrance, anchoredCamera, wheelInput, clampZoom, hitTile, screenToScene} from './math';
+import {CARD_W, CARD_H, BOARD_LAYOUT, WORLD_W, WORLD_H, type BoardTile, directionalTile, draggedFocusView, type CameraView, interpolateView, fullscreenHeroView, projectFocusView, boardTiles, entrance, anchoredCamera, wheelInput, clampZoom, hitTile, screenToScene} from './math';
 import {fragmentShader, vertexShader} from './shaders';
 
 export function createTelevision(canvas: HTMLCanvasElement, onChannel: (channel: number) => void, onHeroFocus: (focused: boolean) => void) {
@@ -178,7 +178,7 @@ export function createTelevision(canvas: HTMLCanvasElement, onChannel: (channel:
         text(projects[index-1].title,0,y+h+30,13,'#ecebd9','center');
         text(projects[index-1].category,0,y+h+54,10,'#9b9c93','center');
       }
-      if(!focusedTile&&index===hovered) {rounded(x-7,y-7,w+14,h+14,27);ctx.strokeStyle='#f5f246';ctx.lineWidth=3;ctx.stroke();}
+      if(index===hovered&&index!==focusedTile?.index) {rounded(x-7,y-7,w+14,h+14,27);ctx.strokeStyle='#f5f246';ctx.lineWidth=3;ctx.stroke();}
       ctx.restore();
     }
     ctx.restore();
@@ -214,7 +214,7 @@ export function createTelevision(canvas: HTMLCanvasElement, onChannel: (channel:
       const full=fullscreenHeroView(width,height,scale);
       return {x:tile.x+full.x,y:tile.y,zoom:full.zoom};
     }
-    return {x:tile.x,y:tile.y+28,zoom:Math.min(width*.76/tile.w,height*.68/(tile.h+65))/scale};
+    return projectFocusView(tile,width,height,scale);
   }
   function stopWheel() {
     if(wheelTimer) clearTimeout(wheelTimer);
@@ -326,7 +326,9 @@ export function createTelevision(canvas: HTMLCanvasElement, onChannel: (channel:
       if(Math.hypot(event.clientX-start.x,event.clientY-start.y)>6) moved=true;
       previous={x:event.clientX,y:event.clientY};canvas.style.cursor='grabbing';dirty=true;
     } else {
-      const p=locate(event.clientX,event.clientY);const next=!focusedTile?hitTile(p.x,p.y,projects.length+1):null;
+      const p=locate(event.clientX,event.clientY);
+      const hit=focusedTile?.index===0?null:hitTile(p.x,p.y,projects.length+1);
+      const next=hit!==null&&hit!==focusedTile?.index?hit:null;
       if(next!==hovered) {hovered=next;dirty=true;}
       canvas.style.cursor=next!==null?'pointer':'grab';
     }
@@ -336,9 +338,14 @@ export function createTelevision(canvas: HTMLCanvasElement, onChannel: (channel:
     const wasPinch=pointers.size>1;pointers.delete(event.pointerId);
     if(event.type==='pointerup'&&!moved&&!wasPinch) {
       const p=locate(event.clientX,event.clientY);const index=hitTile(p.x,p.y,projects.length+1);
-      if(focusedTile) select(0);else if(index!==null) focusTile(tileNear(index));
+      if(focusedTile) {
+        if(focusedTile.index===0||index===null) select(0);
+        else if(index!==focusedTile.index) focusTile(tileNear(index));
+        else flyTo(focusView(focusedTile),280);
+      } else if(index!==null) focusTile(tileNear(index));
     }
     if(focusedTile&&dragView&&moved&&pointers.size===0) settleDrag(dragDelta.x,dragDelta.y,event.type==='pointercancel');
+    if(pointers.size===0) {dragView=null;dragSpeed={x:0,y:0};}
     moved=true;canvas.style.cursor='grab';
     if(wasPinch||event.type==='pointercancel'||performance.now()-lastPointerAt>80) velocity={x:0,y:0};
     if(pointers.size===1) {
@@ -382,7 +389,8 @@ export function createTelevision(canvas: HTMLCanvasElement, onChannel: (channel:
       event.preventDefault();
       if(focusedTile) navigate(event.key==='ArrowRight'?1:event.key==='ArrowLeft'?-1:0,event.key==='ArrowDown'?1:event.key==='ArrowUp'?-1:0);
       else {interruptOpening();flyTo({x:camera.x+(event.key==='ArrowRight'?200:event.key==='ArrowLeft'?-200:0),y:camera.y+(event.key==='ArrowDown'?150:event.key==='ArrowUp'?-150:0),zoom},350);}
-    } else if(event.key==='Home'||event.key==='Escape') {event.preventDefault();reset();}
+    } else if(event.key==='Home') {event.preventDefault();reset();}
+    else if(event.key==='Escape') {event.preventDefault();if(focusedTile) select(0);else reset();}
     else if(event.key==='PageDown'||event.key==='PageUp') {event.preventDefault();select(channel+(event.key==='PageDown'?1:-1));}
     else if(event.key==='+'||event.key==='='||event.key==='-') {event.preventDefault();if(heroFocused) toggleHero();else {interruptOpening();zoom=clampZoom(zoom*(event.key==='-'?.85:1.15));dirty=true;}}
     else if(event.key==='Enter'||event.key===' ') {event.preventDefault();if(heroFocused) toggleHero();else if(focusedTile) select(0);else {const tile=hitTile(camera.x,camera.y,projects.length+1);if(tile===0) toggleHero();else if(tile!==null) select(tile);}}

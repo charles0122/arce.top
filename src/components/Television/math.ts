@@ -2,6 +2,7 @@ export const CURVE = 0.0875;
 export const FIT = 0.94;
 export const WORLD_W = 3200;
 export const WORLD_H = 2200;
+export const DETAIL_SHEET_BREAKPOINT = 820;
 // Deliberately composed pins: center x/y, width/height, rotation in radians.
 export const BOARD_LAYOUT = [
   [0, 0, 620, 340, 0],
@@ -97,6 +98,39 @@ export function fullscreenHeroView(width: number, height: number, scale: number)
 }
 
 export type BoardTile = ReturnType<typeof boardTiles>[number];
+
+export function projectFocusView(tile: Pick<BoardTile, 'x' | 'y' | 'w' | 'h'>, width: number, height: number, scale: number): CameraView {
+  const cardH = tile.h + 65;
+  const safeScale = Math.max(scale, 0.001);
+  if (width > DETAIL_SHEET_BREAKPOINT) {
+    const panelWidth = Math.min(390, Math.max(300, width * 0.3));
+    const rightReserved = panelWidth + Math.max(40, width * 0.06);
+    const leftSafe = Math.max(48, width * 0.06);
+    const availW = Math.max(180, width - rightReserved - leftSafe);
+    const topSafe = Math.max(84, height * 0.14);
+    const bottomSafe = Math.max(36, height * 0.06);
+    const availH = Math.max(160, height - topSafe - bottomSafe);
+    const targetX = leftSafe + availW / 2;
+    const targetY = topSafe + availH / 2;
+    const zoom = Math.max(0.25, Math.min((availW * 0.86) / tile.w, (availH * 0.86) / cardH) / safeScale);
+    return {
+      x: tile.x - (targetX - width / 2) / (safeScale * zoom),
+      y: tile.y + 24 - (targetY - height / 2) / (safeScale * zoom),
+      zoom,
+    };
+  }
+  const topSafe = Math.max(88, height * 0.14);
+  const bottomSafe = height * 0.54;
+  const availW = Math.max(180, width * 0.86);
+  const availH = Math.max(130, bottomSafe - topSafe);
+  const targetY = topSafe + availH / 2;
+  const zoom = Math.max(0.25, Math.min((availW * 0.9) / tile.w, (availH * 0.84) / cardH) / safeScale);
+  return {
+    x: tile.x,
+    y: tile.y + 24 - (targetY - height / 2) / (safeScale * zoom),
+    zoom,
+  };
+}
 
 export function directionalTile(origin: BoardTile, dx: number, dy: number, count: number): BoardTile {
   const length = Math.hypot(dx,dy);
